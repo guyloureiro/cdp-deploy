@@ -61,15 +61,15 @@
             },
             {
                 "name": "hive-hive_metastore_database_password",
-                "value": "supersecret1"
+                "value": "xxPWxx"
             },
             {
                 "name": "hive-hive_metastore_database_port",
-                "value": "5432"
+                "value": "xxDBPORTxx"
             },
             {
                 "name": "hive-hive_metastore_database_type",
-                "value": "postgresql"
+                "value": "xxDBxx"
             },
             {
                 "name": "hue-database_host",
@@ -77,15 +77,15 @@
             },
             {
                 "name": "hue-database_password",
-                "value": "supersecret1"
+                "value": "xxPWxx"
             },
             {
                 "name": "hue-database_port",
-                "value": "5432"
+                "value": "xxDBPORTxx"
             },
             {
                 "name": "hue-database_type",
-                "value": "postgresql"
+                "value": "xxDBxx"
             },
             {
                 "name": "oozie-OOZIE_SERVER-BASE-oozie_database_host",
@@ -93,11 +93,11 @@
             },
             {
                 "name": "oozie-OOZIE_SERVER-BASE-oozie_database_password",
-                "value": "supersecret1"
+                "value": "xxPWxx"
             },
             {
                 "name": "oozie-OOZIE_SERVER-BASE-oozie_database_type",
-                "value": "postgresql"
+                "value": "xxDBxx"
             },
             {
                 "name": "oozie-OOZIE_SERVER-BASE-oozie_database_user",
@@ -105,23 +105,23 @@
             },
             {
                 "name": "ranger-RANGER_ADMIN-BASE-ranger_database_password",
-                "value": "supersecret1"
+                "value": "xxPWxx"
             },
             {
                 "name": "ranger-keyadmin_user_password",
-                "value": "supersecret1"
+                "value": "xxPWxx"
             },
             {
                 "name": "ranger-rangeradmin_user_password",
-                "value": "supersecret1"
+                "value": "xxPWxx"
             },
             {
                 "name": "ranger-rangertagsync_user_password",
-                "value": "supersecret1"
+                "value": "xxPWxx"
             },
             {
                 "name": "ranger-rangerusersync_user_password",
-                "value": "supersecret1"
+                "value": "xxPWxx"
             }
         ]
     },
@@ -135,8 +135,6 @@
         "https://archive.cloudera.com/p/cdh7/{latest_supported}/parcels/",
         "https://archive.cloudera.com/cdh7/{latest_supported}/parcels/",
         "https://parcels.repos.intel.com/mkl/latest",
-        "https://archive.cloudera.com/accumulo-c5/parcels/latest/",
-        "https://archive.cloudera.com/accumulo6/6.1/parcels/",
         "https://archive.cloudera.com/kafka/parcels/latest/",
         "http://archive.cloudera.com/kudu/parcels/latest/",
         "https://archive.cloudera.com/sqoop-teradata-connector1/latest/parcels/",
