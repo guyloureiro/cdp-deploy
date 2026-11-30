@@ -63,17 +63,17 @@ verify_setup() {
   #fi
 
   # Check that we are running on CentOS7
-  cat /etc/os-release | grep VERSION_ID | grep 7 > /dev/null;
-  if [ $? -ne 0 ]
-  then
-      echo "This system must be a CentOS7/RHEL7 based installation."
-      echo ""
-      echo "Suggested cloud image names:"
-      echo "AWS: ami-ee6a718a "
-      echo ""
-      echo "Quitting...."
-      exit 1;
-  fi
+ # cat /etc/os-release | grep VERSION_ID | grep 7 > /dev/null;
+ # if [ $? -ne 0 ]
+ # then
+ #     echo "This system must be a CentOS7/RHEL7 based installation."
+ #     echo ""
+ #     echo "Suggested cloud image names:"
+ #     echo "AWS: ami-ee6a718a "
+ #     echo ""
+ #     echo "Quitting...."
+ #     exit 1;
+ # fi
 
 }
 
@@ -81,12 +81,57 @@ verify_setup() {
 env_setup() {
   
   # Disable SELinux
-  setenforce 0 > /dev/null 2> /dev/null
-  sed -i 's/enforcing/disabled/' /etc/sysconfig/selinux
+  getenforce
+#  setenforce 0 > /dev/null 2> /dev/null
+#  sed -i 's/enforcing/disabled/' /etc/sysconfig/selinux
   
   # Disable Transparent Hugepages
-  echo never > /sys/kernel/mm/transparent_hugepage/defrag
-  echo never > /sys/kernel/mm/transparent_hugepage/enabled
+#  echo never > /sys/kernel/mm/transparent_hugepage/defrag
+#  echo never > /sys/kernel/mm/transparent_hugepage/enabled
+
+}
+
+# run mariadb setup as backend RDBMS
+setup_mariadb() {
+  curl -LsS https://r.mariadb.com/downloads/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="11.4"
+  dnf makecache
+  dnf install MariaDB-server MariaDB-client -y
+  systemctl enable --now mariadb
+  # note this step is currently interactive
+  mariadb-secure-installation
+  wget https://downloads.mysql.com/archives/get/p/3/file/mysql-connector-j-8.0.33-1.el9.noarch.rpm
+  dnf install mysql-connector-j-8.0.33-1.el9.noarch.rpm
+  ls -atl /usr/share/java
+  
+  dnf install -y mysql-devel
+  dnf install -y xmlsec1  xmlsec1-openssl
+
+  dnf install -y python3.12-devel
+  dnf install -y python3.12-pip
+  python3.12 -m pip install --upgrade pip
+  dnf install -y mariadb-connector-c-devel gcc pkgconf-pkg-config
+  pkg-config --exists libmariadb && echo "Headers found"
+  pip3.12 install mysqlclient
+  python3.12 -c "import MySQLdb; print(MySQLdb.version_info)"
+
+  > cr_db_users_privs.sql
+  for db in scm rman ranger hue hive oozie
+  do
+  
+    if [ "${db}" = "ranger" ]
+    then
+      user="${db}admin"
+    else
+      user="${db}"
+    fi
+    echo "CREATE DATABASE ${db} DEFAULT CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;" >> cr_db_users_privs.sql
+    echo "CREATE USER '${user}'@'%' IDENTIFIED BY '${PW}';" >> cr_db_users_privs.sql
+    echo "GRANT ALL ON ${db}.* TO '${user}'@'%' IDENTIFIED BY '${PW}';" >> cr_db_users_privs.sql
+  
+  done
+
+  mariadb -v < cr_db_users_privs.sql
+  mariadb -e "use mysql; select User, Host, Password from user;"
 
 }
 
@@ -134,17 +179,17 @@ systemctl start postgresql-10.service
 
 # Create a DDL file for all our DBs
 cat > /tmp/create_ddl_cdp.sql << EOF
-CREATE ROLE activitymonitor LOGIN PASSWORD 'supersecret1';
-CREATE ROLE das LOGIN PASSWORD 'supersecret1';
-CREATE ROLE hive LOGIN PASSWORD 'supersecret1';
-CREATE ROLE hue LOGIN PASSWORD 'supersecret1';
-CREATE ROLE oozie LOGIN PASSWORD 'supersecret1';
-CREATE ROLE rangeradmin LOGIN PASSWORD 'supersecret1';
-CREATE ROLE rman LOGIN PASSWORD 'supersecret1';
-CREATE ROLE scm LOGIN PASSWORD 'supersecret1';
-CREATE ROLE streamsmsgmgr LOGIN PASSWORD 'supersecret1';
-CREATE ROLE registry LOGIN PASSWORD 'supersecret1';
-CREATE ROLE schemaregistry LOGIN PASSWORD 'supersecret1';
+CREATE ROLE activitymonitor LOGIN PASSWORD '${PW}';
+CREATE ROLE das LOGIN PASSWORD '${PW}';
+CREATE ROLE hive LOGIN PASSWORD '${PW}';
+CREATE ROLE hue LOGIN PASSWORD '${PW}';
+CREATE ROLE oozie LOGIN PASSWORD '${PW}';
+CREATE ROLE rangeradmin LOGIN PASSWORD '${PW}';
+CREATE ROLE rman LOGIN PASSWORD '${PW}';
+CREATE ROLE scm LOGIN PASSWORD '${PW}';
+CREATE ROLE streamsmsgmgr LOGIN PASSWORD '${PW}';
+CREATE ROLE registry LOGIN PASSWORD '${PW}';
+CREATE ROLE schemaregistry LOGIN PASSWORD '${PW}';
 CREATE DATABASE activitymonitor OWNER activitymonitor ENCODING 'UTF-8';
 CREATE DATABASE das OWNER das ENCODING 'UTF-8';
 CREATE DATABASE hive OWNER hive ENCODING 'UTF-8';
@@ -166,7 +211,8 @@ su - postgres -c 'psql < /tmp/create_ddl_cdp.sql'
 # Install additional dependencies
 install_setup_deps() {
 
-  yum --nogpgcheck -y install java-1.8.0-openjdk-devel mlocate telnet at jq rng-tools vim nc python3-pip.noarch
+  #yum --nogpgcheck -y install java-1.8.0-openjdk-devel mlocate telnet at jq rng-tools vim nc python3-pip.noarch
+  dnf install -y java-17-openjdk-devel mlocate at jq rng-tools vim nc
 
   # We'll need atd later on to schedule additional steps
   systemctl enable atd
@@ -187,8 +233,8 @@ download_cm() {
       err_msg "PWALL_USER and PWALL_PASS require to be set if you have a valid license"
     fi
     wget $CM_BASEURL/cloudera-manager.repo -P /etc/yum.repos.d/
-    sed -e "s,username=changeme,username="${PWALL_USER}",g" -i /etc/yum.repos.d/cloudera-manager.repo
-    sed -e "s,password=changeme,password="${PWALL_PASS}",g" -i /etc/yum.repos.d/cloudera-manager.repo
+    #sed -e "s,username=changeme,username="${PWALL_USER}",g" -i /etc/yum.repos.d/cloudera-manager.repo
+    #sed -e "s,password=changeme,password="${PWALL_PASS}",g" -i /etc/yum.repos.d/cloudera-manager.repo
     #sed -i "s/archive/${PWALL_USER}:${PWALL_PASS}@archive/g" /etc/yum.repos.d/cloudera-manager.repo
   else
     wget $CM_BASEURL/cloudera-manager-trial.repo -P /etc/yum.repos.d/
@@ -202,16 +248,17 @@ download_cm() {
 install_cm() {
   if [ ${LOCALREPO} -eq 1 ]
   then
-    yum -y install ${LOCAL_CM_SERVER} cloudera-manager-agent
-    yum -y install cloudera-manager-server
+    # tbc
+    dnf -y install ${LOCAL_CM_SERVER} cloudera-manager-agent
+    dnf -y install cloudera-manager-server
   else
-    yum -y install cloudera-manager-server cloudera-manager-agent
+    dnf -y install cloudera-manager-server cloudera-manager-agent
   fi
 }
 
 # Run the prepare script for SCM db
 prep_scm_db() {
-  /opt/cloudera/cm/schema/scm_prepare_database.sh postgresql scm scm supersecret1
+  /opt/cloudera/cm/schema/scm_prepare_database.sh ${DB} scm scm ${PW}
 }
 
 # Setup AutoTLS for Cloudera Manager and Services
@@ -276,13 +323,15 @@ setup_deployment_template() {
   sed  -i "s/xxCDP_VERSIONxx/${CDP_VERSION}/g" ${TMP_DT_FILE}
   sed  -i "s/xxCDP_FULL_VERSIONxx/${CDP_FULL_VERSION}/g" ${TMP_DT_FILE}
   sed  -i "s/xxFQDNxx/${FQDN}/g" ${TMP_DT_FILE}
-  sed  -i "s/xxPWxx/supersecret1/g" ${TMP_DT_FILE}
+  sed  -i "s/xxPWxx/${PW}/g" ${TMP_DT_FILE}
+  sed  -i "s/xxDBxx/${DB}/g" ${TMP_DT_FILE}
+  sed  -i "s/xxDBPORTxx/${DBPORT}/g" ${TMP_DT_FILE}
 
 }
 
 # Setup Cloudera Manager Python3 SDK
 setup_cm_sdk() {
-  pip3 install cm_client
+  pip3.12 install cm_client
 }
 
 # Install CMS and CDP clusters
@@ -290,13 +339,13 @@ install_cms_and_cdp() {
 
   if [ ${LOCALREPO} -eq 1 ]
   then
-    python3 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --parcelsuri ${LOCAL_PARCELS} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV}
+    python3.12 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --parcelsuri ${LOCAL_PARCELS} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV} --dbtype ${DB} --pwd ${PW}
   else
     if [ -n "${REMOTE_PARCELS}" ]
     then
-        python3 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --parcelsuri ${REMOTE_PARCELS} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV}
+        python3.12 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --parcelsuri ${REMOTE_PARCELS} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV} --dbtype ${DB} --pwd ${PW}
     else
-        python3 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV}
+        python3.12 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV} --dbtype ${DB} --pwd ${PW}
     fi
   fi
 
@@ -369,8 +418,17 @@ rm -f /etc/yum.repos.d/cloudera-manager*.repo
 verify_setup                    # checks pre deployment
 env_setup                       # env settings for the deployment
 
-setup_postgres                  # postgres used as the backing rdbms
-#setup_mariadb                  # TBC
+case ${DB} in
+postgresql) setup_postgres                  # postgres used as the backing rdbms
+            ;;
+mariadb)    setup_mariadb                   # mariadb  used as the backing rdbms
+            export DB=mysql
+            ;;
+mysql)      err_msg "Currently ${DB} is an unsupported DB"
+            ;;
+*)          err_msg "Currently ${DB} is an unsupported DB"
+            ;;
+esace
 
 install_setup_deps              # install deps including jdk
 

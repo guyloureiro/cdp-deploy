@@ -143,23 +143,25 @@ def setupCMS():
                                                    {'name': 'headlamp_database_host', 'value': hostname},
                                                    {'name': 'headlamp_database_name', 'value': 'rman'},
                                                    {'name': 'headlamp_database_user', 'value': 'rman'},
-                                                   {'name': 'headlamp_database_password', 'value': 'supersecret1'},
-                                                   {'name': 'headlamp_database_type', 'value': 'postgresql'}
+                                                   {'name': 'headlamp_database_password', 'value': pwd},
+                                                   {'name': 'headlamp_database_type', 'value': dbtype}
                                                ]))
 
     services_instance.start_command()
 
 if __name__ == "__main__":
     optp = OptionParser()
-    optp.add_option("-n", "--hostname",     dest="hostname",     help="Hostname of the system")
-    optp.add_option("-b", "--cdponly" ,     dest="cdponly",      help="Install only CDP")
-    optp.add_option("-l", "--localrepo",    dest="localrepo",    help="Use local repositories")
-    optp.add_option("-c", "--parcelsuri",   dest="parcelsuri",   help="URLS of parcel location")
-    optp.add_option("-p", "--password",     dest="password",     help="Password to user")
-    optp.add_option("-a", "--apiversion",   dest="apiversion",   help="CM API version")
-    optp.add_option("-x", "--cmport",       dest="cmport",        help="CM port")
-    optp.add_option("-y", "--cmprotocol",   dest="cmprotocol",   help="CM protocol - http or https")
-    optp.add_option("-z", "--license",      dest="license",      help="--license 1 if you have provided a license in license/license.txt --license 0 if using trial license")
+    optp.add_option("-n", "--hostname",       dest="hostname",       help="Hostname of the system")
+    optp.add_option("-d", "--dbtype",         dest="dbtype",         help="DB type - mariadb, postresql (mysql tbc)")
+    optp.add_option("-r", "--pwd",            dest="pwd",            help="rman database password")
+    optp.add_option("-b", "--cdponly" ,       dest="cdponly",        help="Install only CDP")
+    optp.add_option("-l", "--localrepo",      dest="localrepo",      help="Use local repositories")
+    optp.add_option("-c", "--parcelsuri",     dest="parcelsuri",     help="URLS of parcel location")
+    optp.add_option("-p", "--password",       dest="password",       help="Password to user")
+    optp.add_option("-a", "--apiversion",     dest="apiversion",     help="CM API version")
+    optp.add_option("-x", "--cmport",         dest="cmport",         help="CM port")
+    optp.add_option("-y", "--cmprotocol",     dest="cmprotocol",     help="CM protocol - http or https")
+    optp.add_option("-z", "--license",        dest="license",        help="--license 1 if you have provided a license in license/license.txt --license 0 if using trial license")
     opts, args = optp.parse_args()
 
     if opts.hostname:
@@ -186,6 +188,12 @@ if __name__ == "__main__":
     if opts.cmprotocol:
         cm_protocol = opts.cmprotocol
 
+    if opts.dbtype:
+        dbtype = opts.dbtype
+
+    if opts.pwd:
+        pwd = opts.pwd
+
     # Construct base URL for API
     api_host = cm_protocol + '://' + hostname
     #api_host = 'http://localhost'
@@ -205,9 +213,9 @@ if __name__ == "__main__":
             loadLocalRepo()
 
     if str(parcelsuri) == '':
-        parcelsuri = 'https://archive.cloudera.com/cdh7/7.1.7.0/parcels/'
+        parcelsuri = 'https://archive.cloudera.com/cdh7/7.3.3.0/parcels/'
     else:
-        parcelsuri = 'https://archive.cloudera.com/cdh7/7.1.7.0/parcels/,' + parcelsuri
+        parcelsuri = 'https://archive.cloudera.com/cdh7/7.3.3.0/parcels/,' + parcelsuri
 
     print("Adding additional remote parcel repos")
     appendRemoteRepo()
