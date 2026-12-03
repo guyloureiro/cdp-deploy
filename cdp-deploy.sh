@@ -77,9 +77,135 @@ verify_setup() {
 
 }
 
+# setup an MIT KDC for the singlenode
+kdc_setup() {
+
+  if [ -z "${REALM}" ]
+  then
+    err_msg "REALM ${REALM} is missing but required"
+  fi
+
+  # install the kdc client and server packages
+  dnf install -y openldap-clients krb5-workstation krb5-libs
+  dnf install -y krb5-server
+
+  # backup the /etc/krb5.conf and then amend it
+  # you might prefer to change the existing /etc/krb5.conf manually
+  cp -fp /etc/krb5.conf /etc/krb5.conf.$(date +"%Y%m%d%H%M%S")
+  cat <<EOF > /etc/krb5.conf
+# To opt out of the system crypto-policies configuration of krb5, remove the
+# symlink at /etc/krb5.conf.d/crypto-policies which will not be recreated.
+includedir /etc/krb5.conf.d/
+
+[logging]
+    default = FILE:/var/log/krb5libs.log
+    kdc = FILE:/var/log/krb5kdc.log
+    admin_server = FILE:/var/log/kadmind.log
+
+[libdefaults]
+    dns_lookup_realm = false
+    ticket_lifetime = 24h
+    renew_lifetime = 7d
+    forwardable = true
+    rdns = false
+    pkinit_anchors = FILE:/etc/pki/tls/certs/ca-bundle.crt
+    spake_preauth_groups = edwards25519
+    dns_canonicalize_hostname = fallback
+    qualify_shortname = ""
+    default_realm = ${REALM}
+    default_ccache_name = /tmp/krb5cc_%{uid}
+
+[realms]
+${REALM} = {
+     kdc = $(hostname -f)
+     admin_server = $(hostname -f)
+ }
+
+[domain_realm]
+.$(hostname -d) = ${REALM}
+$(hostname -d) = ${REALM}
+EOF
+
+  # setup KDC
+  # Add max_renewable_life = 7d 0h 0m 0s for Hue Ticket Renewer
+  cp -fp /var/kerberos/krb5kdc/kdc.conf /var/kerberos/krb5kdc/kdc.conf.$(date +"%Y%m%d%H%M%S")
+  cat <<EOF > /var/kerberos/krb5kdc/kdc.conf
+[libdefaults]
+# Allow RC4 HMAC-MD5 for session keys (see CVE-2022-37966)
+#allow_rc4 = true
+
+[kdcdefaults]
+    kdc_ports = 88
+    kdc_tcp_ports = 88
+    spake_preauth_kdc_challenge = edwards25519
+
+[realms]
+${REALM} = {
+     master_key_type = aes256-cts-hmac-sha384-192
+     acl_file = /var/kerberos/krb5kdc/kadm5.acl
+     dict_file = /usr/share/dict/words
+     default_principal_flags = +preauth
+     admin_keytab = /var/kerberos/krb5kdc/kadm5.keytab
+     supported_enctypes = aes256-cts-hmac-sha384-192:normal aes128-cts-hmac-sha256-128:normal aes256-cts-hmac-sha1-96:normal aes128-cts-hmac-sha1-96:normal camellia256-cts-cmac:normal camellia128-cts-cmac:normal arcfour-hmac-md5:normal
+     # Supported encryption types for FIPS mode:
+     #supported_enctypes = aes256-cts-hmac-sha384-192:normal aes128-cts-hmac-sha256-128:normal
+     max_life = 24h 0m 0s
+     max_renewable_life = 7d 0h 0m 0s
+}
+EOF
+
+  cp -fp /var/kerberos/krb5kdc/kadm5.acl /var/kerberos/krb5kdc/kadm5.acl.$(date +"%Y%m%d%H%M%S")
+  cat <<EOF > /var/kerberos/krb5kdc/kadm5.acl
+*/admin@${REALM} *
+EOF
+
+  # setup the kdc
+  echo ${PW} | kdb5_util -r ${REALM} create -s -sf /var/krb5kdc/.k5.${REALM}
+  printf "%s\n%s\n" "${PW}" "${PW}" | kadmin.local -q "addprinc admin/admin${REALM}"
+  kadmin.local -q "getprinc admin/admin@${REALM}"
+  systemctl enable --now krb5kdc kadmin
+
+}
+
+# Configure CM for Kerberos
+configure_cm_krb() {
+
+  curl -n -X PUT -H "Content-Type: application/json" \
+    "$(hostname -f)/api/${APIV}/cm/config" -d "{
+    \"items\": [
+      { \"name\": \"KDC_TYPE\", \"value\": \"MIT KDC\" },
+      { \"name\": \"KDC_HOST\", \"value\": \"$(hostname -f)\" },
+      { \"name\": \"SECURITY_REALM\", \"value\": \"${REALM}\" },
+      { \"name\": \"KRB_ENC_TYPES\", \"value\": \"aes256-cts aes128-cts\" },
+      { \"name\": \"KRB_MANAGE_KRB5_CONF\", \"value\": \"true\" }
+    ]
+  }"
+
+  # Create a temporary restricted curl config file
+  cat << 'EOF' > ~/.kdc_import_curl
+url = "${CM_PROTOCOL}://$(hostname -f):${CM_PORT}/api/${APIV}/cm/commands/importAdminCredentials"
+request = "POST"
+data-urlencode = "username=admin/admin@${REALM}"
+data-urlencode = "password=${PW}"
+EOF
+  chmod 600 ~/.kdc_import_curl
+  
+  # Execute and remove the file immediately after
+  curl -n -K ~/.kdc_import_curl && rm -f ~/.kdc_import_curl
+
+}
+
 # environment changes for the deployment
 env_setup() {
   
+  # curl cm admin creds
+  cat << 'EOF' > ~/.netrc
+machine $(hostname -f)
+login ${CM_USER}
+password ${CM_PASS}
+EOF
+  chmod 600 ~/.netrc
+
   # Disable SELinux
   getenforce
 #  setenforce 0 > /dev/null 2> /dev/null
@@ -402,7 +528,13 @@ then
 fi
 
 # Setup script variables - note some in repo.env file
+if [ ! -f secrets.env ] || [ ! -f repo.env ]
+then
+  err_msg "Missing mandatory repo.env secrets.env file(s)"
+fi
+# repo.env sources secrets.env
 source repo.env
+
 export FQDNx="$(hostname -f)" # There will be an annoying space added to the end. Next command will clear it with xargs
 export FQDN=$(echo $FQDNx | xargs)
 export TMP_DT_FILE=/tmp/cluster_template.json
@@ -436,14 +568,17 @@ download_cm                     # download the cm packages
 install_cm                      # install cm server, daemons and agents
 prep_scm_db                     # install the scm database
 setup_autotls                   # TBC
+kdc_setup                       # set up kdc
+
 download_cfm_csds               # for nifi and streaming 
 start_cm                        # start CM
 
 install_license                 # install the license via a file if available and enabled in repo.env file
+
+configure_cm_krb                # configure CM for Kerberos
 
 setup_deployment_template       # replace version specific patterns in the deployment template
 setup_cm_sdk                    # use the cm python api client to set some of this up
 install_cms_and_cdp             # calls cm_install.py python script to install CMS and CDP
 
 epilogue                        # completion messages
-

@@ -32,7 +32,7 @@ cm_client.configuration.ssl_ca_cert = '/var/lib/cloudera-scm-server/certmanager/
 
 cmprotocol = 'http'
 port = '7180'
-api_version = 'v41'
+api_version = 'v54'
 
 ## Construct base URL for API
 #port = '7180'
@@ -205,6 +205,7 @@ if __name__ == "__main__":
     # if no license - deploy 7.1.7 
     if str(license) == '0':
         print("Accepting the trial license")
+        parcelsuri = 'https://archive.cloudera.com/cdh7/7.1.8.0/parcels/'
         acceptTrial()
 
     if str(localrepo) == '1':
@@ -212,10 +213,11 @@ if __name__ == "__main__":
             print("Load a new local parcel repository location")
             loadLocalRepo()
 
-    if str(parcelsuri) == '':
-        parcelsuri = 'https://archive.cloudera.com/cdh7/7.3.3.0/parcels/'
-    else:
-        parcelsuri = 'https://archive.cloudera.com/cdh7/7.3.3.0/parcels/,' + parcelsuri
+# If need default parcelsuri - uncomment this block and change details
+#    if str(parcelsuri) == '':
+#        parcelsuri = 'https://archive.cloudera.com/cdh7/7.1.8.0/parcels/'
+#    else:
+#        parcelsuri = 'https://xxxxxxxx,' + parcelsuri
 
     print("Adding additional remote parcel repos")
     appendRemoteRepo()
