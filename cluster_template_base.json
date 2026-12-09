@@ -203,6 +203,10 @@
             ],
             "serviceConfigs": [
                 {
+                    "name": "dfs_data_transfer_protection",
+                    "value": "authentication"
+                },
+                {
                     "name": "dfs_replication",
                     "value": "1"
                 },
@@ -243,6 +247,12 @@
                 },
                 {
                     "base": true,
+                    "configs": [
+                        {
+                            "name": "ranger_audit_solr_config_ttl",
+                            "value": "7"
+                        }
+                    ],
                     "refName": "ranger-RANGER_ADMIN-BASE",
                     "roleType": "RANGER_ADMIN"
                 }
@@ -254,7 +264,7 @@
                 },
                 {
                     "name": "ranger_database_password",
-                    "variable": "ranger--ranger_database_password"
+                    "variable": "ranger-ranger_database_password"
                 },
                 {
                     "name": "ranger_database_type",
@@ -583,6 +593,10 @@
                 }
             ],
             "serviceConfigs": [
+                {
+                    "name": "enableSecurity",
+                    "value": "true"
+                },
                 {
                     "name": "service_config_suppression_server_count_validator",
                     "value": "true"

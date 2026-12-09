@@ -194,6 +194,7 @@ configure_cm_krb() {
   cat << EOF > ~/.kdc_import_curl
 url = "${CM_PROTOCOL}://$(hostname -f):${CM_PORT}/api/${APIV}/cm/commands/importAdminCredentials"
 request = "POST"
+get = true
 data-urlencode = "username=admin/admin@${REALM}"
 data-urlencode = "password=${PW}"
 EOF
@@ -239,7 +240,8 @@ setup_mariadb() {
   
   wget https://repo1.maven.org/maven2/org/mariadb/jdbc/mariadb-java-client/2.7.15/mariadb-java-client-2.7.15.jar -O /usr/share/java/mariadb-connector-java.jar
   ls -atl /usr/share/java
-  cp -p /usr/share/java/mariadb-connector-java.jar /opt/cloudera/cm/lib/plugins/
+  # add this when CM is installed - ie delay till later in this script
+  #cp -p /usr/share/java/mariadb-connector-java.jar /opt/cloudera/cm/lib/plugins/
 
   # not installing mysql-devel as using MariaDB-devel and zlib-devel instead
   # dnf install -y mysql-devel  
@@ -567,6 +569,7 @@ case ${DB} in
 postgresql) setup_postgres                  # postgres used as the backing rdbms
             ;;
 mariadb)    setup_mariadb                   # mariadb  used as the backing rdbms
+            export ORIGDB=${DB}
             export DB=mysql
             ;;
 mysql)      err_msg "Currently ${DB} is an unsupported DB"
@@ -579,6 +582,11 @@ install_setup_deps              # install deps including jdk
 
 download_cm                     # download the cm packages
 install_cm                      # install cm server, daemons and agents
+# mariadb connector workaround
+if [ "${ORIGDB}" = "mariadb" ]
+then
+  cp -p /usr/share/java/mariadb-connector-java.jar /opt/cloudera/cm/lib/plugins/
+fi
 prep_scm_db                     # install the scm database
 setup_autotls                   # TBC
 kdc_setup                       # set up kdc
