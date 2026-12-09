@@ -160,6 +160,10 @@
                         {
                             "name": "namenode_java_heapsize",
                             "value": "536870912"
+                        },
+                        {
+                            "name": "dfs_name_dir_list",
+                            "value": "/dfs/nn"
                         }
                     ],
                     "refName": "hdfs-NAMENODE-BASE",
@@ -171,6 +175,10 @@
                         {
                             "name": "secondary_namenode_java_heapsize",
                             "value": "536870912"
+                        },
+                        {
+                            "name": "fs_checkpoint_dir_list",
+                            "value": "/dfs/snn"
                         }
                     ],
                     "refName": "hdfs-SECONDARYNAMENODE-BASE",
@@ -178,6 +186,12 @@
                 },
                 {
                     "base": true,
+                    "configs": [
+                        {
+                            "name": "dfs_data_dir_list",
+                            "value": "/dfs/dn"
+                        }
+                    ],
                     "refName": "hdfs-DATANODE-BASE",
                     "roleType": "DATANODE"
                 },
@@ -527,6 +541,14 @@
                         {
                             "name": "yarn_nodemanager_resource_memory_mb",
                             "value": "32768"
+                        },
+                        {
+                            "name": "yarn_nodemanager_local_dirs",
+                            "value": "/dfs/yarn/nmlocal"
+                        },
+                        {
+                            "name": "yarn_nodemanager_log_dirs",
+                            "value": "/dfs/yarn/nmlog"
                         }
                     ],
                     "refName": "yarn-NODEMANAGER-BASE",

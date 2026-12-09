@@ -179,13 +179,14 @@ EOF
 configure_cm_krb() {
 
   curl -n -X PUT -H "Content-Type: application/json" \
-    "$(hostname -f)/api/${APIV}/cm/config" -d "{
+    "$(hostname -f):${CM_PORT}/api/${APIV}/cm/config" -d "{
     \"items\": [
       { \"name\": \"KDC_TYPE\", \"value\": \"MIT KDC\" },
       { \"name\": \"KDC_HOST\", \"value\": \"$(hostname -f)\" },
+      { \"name\": \"KDC_ADMIN_HOST\", \"value\": \"$(hostname -f)\" },
       { \"name\": \"SECURITY_REALM\", \"value\": \"${REALM}\" },
       { \"name\": \"KRB_ENC_TYPES\", \"value\": \"aes256-cts aes128-cts\" },
-      { \"name\": \"KRB_MANAGE_KRB5_CONF\", \"value\": \"true\" }
+      { \"name\": \"KRB_MANAGE_KRB5_CONF\", \"value\": \"false\" }
     ]
   }"
 
@@ -238,6 +239,7 @@ setup_mariadb() {
   
   wget https://repo1.maven.org/maven2/org/mariadb/jdbc/mariadb-java-client/2.7.15/mariadb-java-client-2.7.15.jar -O /usr/share/java/mariadb-connector-java.jar
   ls -atl /usr/share/java
+  cp -p /usr/share/java/mariadb-connector-java.jar /opt/cloudera/cm/lib/plugins/
 
   # not installing mysql-devel as using MariaDB-devel and zlib-devel instead
   # dnf install -y mysql-devel  
