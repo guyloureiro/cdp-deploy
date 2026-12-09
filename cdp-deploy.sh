@@ -12,6 +12,14 @@ err_msg() {
 
 # various checks to ensure deployment readiness
 verify_setup() {
+  # check you have configured a new license file
+  if [ ${LICENSE} -eq 1 ]
+  then
+    if [ $(grep "Joe_Bloggs" license/license.txt) -gt 0 ]
+    then
+      err_msg "Set up a valid license file before proceeding"
+    fi
+  fi
 
   # Check if the paywall username/password has values, otherwise quit the script
   export TOQUIT=0
@@ -160,8 +168,8 @@ EOF
 EOF
 
   # setup the kdc
-  echo ${PW} | kdb5_util -r ${REALM} create -s -sf /var/krb5kdc/.k5.${REALM}
-  printf "%s\n%s\n" "${PW}" "${PW}" | kadmin.local -q "addprinc admin/admin${REALM}"
+  printf "%s\n%s\n" "${PW}" "${PW}" | kdb5_util -r ${REALM} create -s -sf /var/kerberos/krb5kdc/.k5.${REALM}
+  printf "%s\n%s\n" "${PW}" "${PW}" | kadmin.local -q "addprinc admin/admin@${REALM}"
   kadmin.local -q "getprinc admin/admin@${REALM}"
   systemctl enable --now krb5kdc kadmin
 
@@ -182,7 +190,7 @@ configure_cm_krb() {
   }"
 
   # Create a temporary restricted curl config file
-  cat << 'EOF' > ~/.kdc_import_curl
+  cat << EOF > ~/.kdc_import_curl
 url = "${CM_PROTOCOL}://$(hostname -f):${CM_PORT}/api/${APIV}/cm/commands/importAdminCredentials"
 request = "POST"
 data-urlencode = "username=admin/admin@${REALM}"
@@ -199,7 +207,7 @@ EOF
 env_setup() {
   
   # curl cm admin creds
-  cat << 'EOF' > ~/.netrc
+  cat << EOF > ~/.netrc
 machine $(hostname -f)
 login ${CM_USER}
 password ${CM_PASS}
@@ -212,8 +220,8 @@ EOF
 #  sed -i 's/enforcing/disabled/' /etc/sysconfig/selinux
   
   # Disable Transparent Hugepages
-#  echo never > /sys/kernel/mm/transparent_hugepage/defrag
-#  echo never > /sys/kernel/mm/transparent_hugepage/enabled
+  echo never > /sys/kernel/mm/transparent_hugepage/defrag
+  echo never > /sys/kernel/mm/transparent_hugepage/enabled
 
 }
 
@@ -221,23 +229,26 @@ EOF
 setup_mariadb() {
   curl -LsS https://r.mariadb.com/downloads/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="11.4"
   dnf makecache
-  dnf install MariaDB-server MariaDB-client -y
+  dnf install -y MariaDB-server MariaDB-client MariaDB-devel zlib-devel
   systemctl enable --now mariadb
   # note this step is currently interactive
   mariadb-secure-installation
   wget https://downloads.mysql.com/archives/get/p/3/file/mysql-connector-j-8.0.33-1.el9.noarch.rpm
-  dnf install mysql-connector-j-8.0.33-1.el9.noarch.rpm
-  ls -atl /usr/share/java
+  dnf install -y mysql-connector-j-8.0.33-1.el9.noarch.rpm
   
-  dnf install -y mysql-devel
-  dnf install -y xmlsec1  xmlsec1-openssl
+  wget https://repo1.maven.org/maven2/org/mariadb/jdbc/mariadb-java-client/2.7.15/mariadb-java-client-2.7.15.jar -O /usr/share/java/mariadb-connector-java.jar
+  ls -atl /usr/share/java
 
-  dnf install -y python3.12-devel
-  dnf install -y python3.12-pip
+  # not installing mysql-devel as using MariaDB-devel and zlib-devel instead
+  # dnf install -y mysql-devel  
+  dnf install -y xmlsec1 xmlsec1-openssl
+  
+  # not installing mariadb-connector-c-devel: MariaDB-devel supplies the MariaDB 10.11 headers/client library matching your server, and zlib-devel provides -lz so gcc should link cleanly
+  # dnf install -y mariadb-connector-c-devel
+  dnf install -y python3.12-devel python3.12-pip gcc pkgconf-pkg-config
   python3.12 -m pip install --upgrade pip
-  dnf install -y mariadb-connector-c-devel gcc pkgconf-pkg-config
   pkg-config --exists libmariadb && echo "Headers found"
-  pip3.12 install mysqlclient
+  pip3.12 install --no-cache-dir mysqlclient
   python3.12 -c "import MySQLdb; print(MySQLdb.version_info)"
 
   > cr_db_users_privs.sql
@@ -430,7 +441,7 @@ start_cm() {
 
 # Setup license if have one
 install_license() {
-  curl -i -X POST -F license=@license/license.txt -u ${CM_USER}:${CM_PASS} -H "Content-Type:multipart/form-data" ${CM_PROTOCOL}://${FQDN}:${CM_PORT}/api/${APIV}/cm/license
+  curl -i -X POST -F license=@license/license.txt -n -H "Content-Type:multipart/form-data" ${CM_PROTOCOL}://${FQDN}:${CM_PORT}/api/${APIV}/cm/license
 }
 
 # Setup the template for installation
@@ -533,7 +544,7 @@ then
   err_msg "Missing mandatory repo.env secrets.env file(s)"
 fi
 # repo.env sources secrets.env
-source repo.env
+source ./repo.env
 
 export FQDNx="$(hostname -f)" # There will be an annoying space added to the end. Next command will clear it with xargs
 export FQDN=$(echo $FQDNx | xargs)
@@ -560,7 +571,7 @@ mysql)      err_msg "Currently ${DB} is an unsupported DB"
             ;;
 *)          err_msg "Currently ${DB} is an unsupported DB"
             ;;
-esace
+esac
 
 install_setup_deps              # install deps including jdk
 

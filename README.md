@@ -3,27 +3,35 @@
 cdp-deploy is a bash script that will install a full single node CDP Data Center cluster using Cloudera Manager. The aim is that cdp-deploy will always install the latest version of CDP and Cloudera Manager which is currently available for download from the [Cloudera website](https://www.cloudera.com/downloads.html).<br />
 You will require a paywall username/password to download the bits and install. If you have access to CDF and its components, you can also set a flag for cdp-deploy to install those bits as well. 
 
-Latest installation version: CDP DC 7.1.7
-![alt text](https://github.com/willie-engelbrecht/cdp-deploy/blob/master/images/cdpdc.jpg "CDP DC")
+Note this is a fork of Willie Engelbrecht's code here: https://github.com/willie-engelbrecht/cdp-deploy
+
+Latest installation version: CDP 7.3.4
+![alt text](https://github.com/gloureiro/cdp-deploy/blob/master/images/cdpdc.jpg "CDP")
 
 ### Requirements
-cdp-deploy works only on CentOS 7 or RHEL 7. OpenJDK 8 will be used. PostgreSQL 10 will be the underlying database for all the components.
+cdp-deploy works only on RHEL 8.10 or RHEL 9.6+ (not yet 10.2+). 
+OpenJDK 17 will be used. 
+MariaDB 10.11 works - having issues with 11.4 as mariadb is diverging from mysql
+PostgreSQL 14-18 should work - refactor required and still to be tested.
 
-Your system needs at minimum 64GB RAM and at least 100GB disk space. <br />
+Your system needs at minimum 32GB RAM, 8 CPU and at least 100GB disk space. <br />
 A good instance type on AWS would be: m5.4xlarge
 
 An Internet connection is also required, as cdp-deploy will download various files required to perform the automated installation.
+
+If your installation fails, you will need to Stop and Delete CMS and Stop and Delete the singlenode cluster.
+You may also need to delete additions to the file system e.g. /dfs/nn etc 
 
 ### Usage
 The general gist to use cdp-deploy:
 ```
 yum -y install git
-git clone https://github.com/willie-engelbrecht/cdp-deploy.git
+git clone https://github.com/gloureiro/cdp-deploy.git
 
 # for licensed version - add your license file here
 ./cdp-deploy/license/license.txt
 
-# Check the settings in ./cdp-deploy/repo.env reflect your desired setup
+# Check the settings in ./cdp-deploy/repo.env and ./cdp-deploy/secrets.env reflect your desired setup
 # Then run the script
 ./cdp-deploy/cdp-deploy.sh
 ```
@@ -42,9 +50,9 @@ export LOCALREPO=1
 When cdp-deploy is finished, it will print the following to screen, as well as save it to /root/cm_install.txt
 ```
 Add the following to your hosts file:
-192.168.0.125 cdp-7.1.7-test-0.home.local
+192.168.0.125 cdp-7.3.4-test-0.home.local
 
-You can now browse to: http://cdp-7.1.7-test-0.home.local:7180
+You can now browse to: http://cdp-7.3.4-test-0.home.local:7180
 username: admin
 password: admin
 ```
@@ -52,7 +60,6 @@ password: admin
 ### Components
 cdp-deploy will fully install the following components:
   * Atlas
-  * DAS-Lite
   * HBase
   * HDFS
   * Hive
@@ -60,10 +67,10 @@ cdp-deploy will fully install the following components:
   * Kafka
   * Ranger
   * SOLR
-  * Spark2
+  * Spark3_On_YARN
   * Sqoop
   * Tez
   * Oozie
-  * Yarn
+  * YARN
   * Zookeeper
 

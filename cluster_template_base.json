@@ -104,19 +104,19 @@
                 "value": "oozie"
             },
             {
-                "name": "ranger-RANGER_ADMIN-BASE-ranger_database_host",
+                "name": "ranger-ranger_database_host",
                 "value": "xxFQDNxx"
             },
             {
-                "name": "ranger-RANGER_ADMIN-BASE-ranger_database_password",
+                "name": "ranger-ranger_database_password",
                 "value": "xxPWxx"
             },
             {
-                "name": "ranger-RANGER_ADMIN-BASE-ranger_database_type",
+                "name": "ranger-ranger_database_type",
                 "value": "xxDBxx"
             },   
             {
-                "name": "ranger-RANGER_ADMIN-BASE-ranger_database_port",
+                "name": "ranger-ranger_database_port",
                 "value": "xxDBPORTxx"
             },         
             {
@@ -236,19 +236,19 @@
             "serviceConfigs": [
                 {
                     "name": "ranger_database_host",
-                    "value": "ranger-RANGER_ADMIN-BASE-ranger_database_host"
+                    "variable": "ranger-ranger_database_host"
                 },
                 {
                     "name": "ranger_database_password",
-                    "variable": "ranger-RANGER_ADMIN-BASE-ranger_database_password"
+                    "variable": "ranger--ranger_database_password"
                 },
                 {
                     "name": "ranger_database_type",
-                    "variable": "ranger-RANGER_ADMIN-BASE-ranger_database_type"
+                    "variable": "ranger-ranger_database_type"
                 },
                 {
-                    "name": "ranger_database_password",
-                    "variable": "ranger-RANGER_ADMIN-BASE-ranger_database_port"
+                    "name": "ranger_database_port",
+                    "variable": "ranger-ranger_database_port"
                 },
                 {
                     "name": "rangerusersync_user_password",
