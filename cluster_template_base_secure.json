@@ -1,0 +1,664 @@
+{
+    "cdhVersion": "xxCDP_VERSIONxx",
+    "cmVersion": "xxCM_VERSIONxx",
+    "displayName": "singlenode",
+    "hostTemplates": [
+        {
+            "cardinality": 1.0,
+            "refName": "singlenode-template",
+            "roleConfigGroupsRefNames": [
+                "atlas-ATLAS_SERVER-BASE",
+                "hbase-MASTER-BASE",
+                "hbase-REGIONSERVER-BASE",
+                "hdfs-BALANCER-BASE",
+                "hdfs-DATANODE-BASE",
+                "hdfs-NAMENODE-BASE",
+                "hdfs-SECONDARYNAMENODE-BASE",
+                "hive-GATEWAY-BASE",
+                "hive-HIVEMETASTORE-BASE",
+                "hive_on_tez-HIVESERVER2-BASE",
+                "hue-HUE_LOAD_BALANCER-BASE",
+                "hue-HUE_SERVER-BASE",
+                "impala-CATALOGSERVER-BASE",
+                "impala-IMPALAD-BASE",
+                "impala-STATESTORE-BASE",
+                "kafka-KAFKA_BROKER-BASE",
+                "oozie-OOZIE_SERVER-BASE",
+                "ranger-RANGER_ADMIN-BASE",
+                "ranger-RANGER_TAGSYNC-BASE",
+                "ranger-RANGER_USERSYNC-BASE",
+                "solr-SOLR_SERVER-BASE",
+                "spark_on_yarn-GATEWAY-BASE",
+                "spark_on_yarn-SPARK_YARN_HISTORY_SERVER-BASE",
+                "tez-GATEWAY-BASE",
+                "yarn-JOBHISTORY-BASE",
+                "yarn-NODEMANAGER-BASE",
+                "yarn-RESOURCEMANAGER-BASE",
+                "zookeeper-SERVER-BASE"
+            ]
+        }
+    ],
+    "instantiator": {
+        "clusterName": "singlenode",
+        "hosts": [
+            {
+                "hostName": "xxFQDNxx",
+                "hostTemplateRefName": "singlenode-template"
+            }
+        ],
+        "variables": [
+            {
+                "name": "atlas-ATLAS_SERVER-BASE-atlas_admin_password",
+                "value": "xxPWxx"
+            },
+            {
+                "name": "hive-hive_metastore_database_host",
+                "value": "xxFQDNxx"
+            },
+            {
+                "name": "hive-hive_metastore_database_name",
+                "value": "hive"
+            },
+            {
+                "name": "hive-hive_metastore_database_password",
+                "value": "xxPWxx"
+            },
+            {
+                "name": "hive-hive_metastore_database_port",
+                "value": "xxDBPORTxx"
+            },
+            {
+                "name": "hive-hive_metastore_database_type",
+                "value": "xxDBxx"
+            },
+            {
+                "name": "hue-database_host",
+                "value": "xxFQDNxx"
+            },
+            {
+                "name": "hue-database_password",
+                "value": "xxPWxx"
+            },
+            {
+                "name": "hue-database_port",
+                "value": "xxDBPORTxx"
+            },
+            {
+                "name": "hue-database_type",
+                "value": "xxDBxx"
+            },
+            {
+                "name": "oozie-OOZIE_SERVER-BASE-oozie_database_host",
+                "value": "xxFQDNxx"
+            },
+            {
+                "name": "oozie-OOZIE_SERVER-BASE-oozie_database_password",
+                "value": "xxPWxx"
+            },
+            {
+                "name": "oozie-OOZIE_SERVER-BASE-oozie_database_type",
+                "value": "xxDBxx"
+            },
+            {
+                "name": "oozie-OOZIE_SERVER-BASE-oozie_database_user",
+                "value": "oozie"
+            },
+            {
+                "name": "ranger-ranger_database_host",
+                "value": "xxFQDNxx"
+            },
+            {
+                "name": "ranger-ranger_database_password",
+                "value": "xxPWxx"
+            },
+            {
+                "name": "ranger-ranger_database_type",
+                "value": "xxDBxx"
+            },   
+            {
+                "name": "ranger-ranger_database_port",
+                "value": "xxDBPORTxx"
+            },         
+            {
+                "name": "ranger-keyadmin_user_password",
+                "value": "xxPWxx"
+            },
+            {
+                "name": "ranger-rangeradmin_user_password",
+                "value": "xxPWxx"
+            },
+            {
+                "name": "ranger-rangertagsync_user_password",
+                "value": "xxPWxx"
+            },
+            {
+                "name": "ranger-rangerusersync_user_password",
+                "value": "xxPWxx"
+            }
+        ]
+    },
+    "products": [
+        {
+            "product": "CDH",
+            "version": "xxCDP_FULL_VERSIONxx"
+        }
+    ],
+    "repositories": [
+        "https://archive.cloudera.com/p/cdh7/xxCDP_VERSIONxx/parcels/"
+    ],
+    "services": [
+        {
+            "refName": "hdfs",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "role_config_suppression_namenode_java_heapsize_minimum_validator",
+                            "value": "true"
+                        },
+                        {
+                            "name": "namenode_java_heapsize",
+                            "value": "536870912"
+                        },
+                        {
+                            "name": "dfs_name_dir_list",
+                            "value": "/dfs/nn"
+                        }
+                    ],
+                    "refName": "hdfs-NAMENODE-BASE",
+                    "roleType": "NAMENODE"
+                },
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "secondary_namenode_java_heapsize",
+                            "value": "536870912"
+                        },
+                        {
+                            "name": "fs_checkpoint_dir_list",
+                            "value": "/dfs/snn"
+                        }
+                    ],
+                    "refName": "hdfs-SECONDARYNAMENODE-BASE",
+                    "roleType": "SECONDARYNAMENODE"
+                },
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "dfs_data_dir_list",
+                            "value": "/dfs/dn"
+                        },
+                        {
+                            "name": "dfs_datanode_failed_volumes_tolerated",
+                            "value": "0"
+                        },
+                        {
+                            "name": "dfs_datanode_read_shortcircuit",
+                            "value": "true"
+                        }
+                    ],
+                    "refName": "hdfs-DATANODE-BASE",
+                    "roleType": "DATANODE"
+                },
+                {
+                    "base": true,
+                    "refName": "hdfs-BALANCER-BASE",
+                    "roleType": "BALANCER"
+                }
+            ],
+            "serviceConfigs": [
+                {
+                    "name": "dfs_data_transfer_protection",
+                    "value": "privacy"
+                },
+                {
+                    "name": "dfs_encrypt_data_transfer",
+                    "value": "true"
+                },
+                {
+                    "name": "dfs_encrypt_data_transfer_algorithm",
+                    "value": "aes"
+                },
+                {
+                    "name": "dfs_encrypt_data_transfer_cipher_keybits",
+                    "value": "256"
+                },
+                {
+                    "name": "dfs_namenode_acls_enabled",
+                    "value": "true"
+                },
+                {
+                    "name": "dfs_replication",
+                    "value": "1"
+                },
+                {
+                    "name": "fs.permissions.umask-mode",
+                    "value": "027"
+                },
+                {
+                    "name": "enable_ranger_authorization",
+                    "value": "true"
+                },
+                {
+                    "name": "hadoop_rpc_protection",
+                    "value": "true"
+                },
+                {
+                    "name": "hadoop_security_authentication",
+                    "value": "kerberos"
+                },
+                {
+                    "name": "hadoop_secure_web_ui",
+                    "value": "false"
+                },
+                {
+                    "name": "hdfs_encryption_key_length",
+                    "value": "256"
+                },
+                {
+                    "name": "service_config_suppression_datanode_count_validator",
+                    "value": "true"
+                },
+                {
+                    "name": "ranger_plugin_enable_fallback_authorization",
+                    "value": "true"
+                }
+            ],
+            "serviceType": "HDFS"
+        },
+        {
+            "refName": "solr",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "solr-SOLR_SERVER-BASE",
+                    "roleType": "SOLR_SERVER"
+                }
+            ],
+            "serviceType": "SOLR"
+        },
+        {
+            "refName": "sqoop_client",
+            "serviceType": "SQOOP_CLIENT"
+        },
+        {
+            "refName": "ranger",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "ranger-RANGER_USERSYNC-BASE",
+                    "roleType": "RANGER_USERSYNC"
+                },
+                {
+                    "base": true,
+                    "refName": "ranger-RANGER_TAGSYNC-BASE",
+                    "roleType": "RANGER_TAGSYNC"
+                },
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "ranger_audit_solr_config_ttl",
+                            "value": "7"
+                        }
+                    ],
+                    "refName": "ranger-RANGER_ADMIN-BASE",
+                    "roleType": "RANGER_ADMIN"
+                }
+            ],
+            "serviceConfigs": [
+                {
+                    "name": "ranger_database_host",
+                    "variable": "ranger-ranger_database_host"
+                },
+                {
+                    "name": "ranger_database_password",
+                    "variable": "ranger-ranger_database_password"
+                },
+                {
+                    "name": "ranger_database_type",
+                    "variable": "ranger-ranger_database_type"
+                },
+                {
+                    "name": "ranger_database_port",
+                    "variable": "ranger-ranger_database_port"
+                },
+                {
+                    "name": "rangerusersync_user_password",
+                    "variable": "ranger-rangerusersync_user_password"
+                },
+                {
+                    "name": "rangeradmin_user_password",
+                    "variable": "ranger-rangeradmin_user_password"
+                },
+                {
+                    "name": "rangertagsync_user_password",
+                    "variable": "ranger-rangertagsync_user_password"
+                },
+                {
+                    "name": "keyadmin_user_password",
+                    "variable": "ranger-keyadmin_user_password"
+                }
+            ],
+            "serviceType": "RANGER"
+        },
+        {
+            "refName": "kafka",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "kafka-KAFKA_BROKER-BASE",
+                    "roleType": "KAFKA_BROKER"
+                },
+                {
+                    "base": true,
+                    "refName": "kafka-KRAFT-BASE",
+                    "roleType": "KRAFT"
+                }
+            ],
+            "serviceConfigs": [
+                {
+                    "name": "service_config_suppression_kafka_broker_count_validator",
+                    "value": "true"
+                },
+                {
+                    "name": "transaction.state.log.replication.factor",
+                    "value": "1"
+                },
+                {
+                    "name": "transaction.state.log.min.isr",
+                    "value": "1"
+                },
+                {
+                    "name": "service_config_suppression_transaction.state.log.replication.factor",
+                    "value": "true"
+                },
+                {
+                    "name": "offsets.topic.replication.factor",
+                    "value": "1"
+                },
+                {
+                    "name": "service_config_suppression_offsets.topic.replication.factor",
+                    "value": "true"
+                }
+            ],
+            "serviceType": "KAFKA"
+        },
+        {
+            "refName": "hbase",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "hbase-REGIONSERVER-BASE",
+                    "roleType": "REGIONSERVER"
+                },
+                {
+                    "base": true,
+                    "refName": "hbase-MASTER-BASE",
+                    "roleType": "MASTER"
+                }
+            ],
+            "serviceType": "HBASE"
+        },
+        {
+            "refName": "atlas",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "atlas_authentication_method_file",
+                            "value": "true"
+                        },
+                        {
+                            "name": "atlas_admin_password",
+                            "variable": "atlas-ATLAS_SERVER-BASE-atlas_admin_password"
+                        }
+                    ],
+                    "refName": "atlas-ATLAS_SERVER-BASE",
+                    "roleType": "ATLAS_SERVER"
+                }
+            ],
+            "serviceType": "ATLAS"
+        },
+        {
+            "refName": "spark_on_yarn",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "spark_on_yarn-SPARK_YARN_HISTORY_SERVER-BASE",
+                    "roleType": "SPARK_YARN_HISTORY_SERVER"
+                },
+                {
+                    "base": true,
+                    "refName": "spark_on_yarn-GATEWAY-BASE",
+                    "roleType": "GATEWAY"
+                }
+            ],
+            "serviceType": "SPARK_ON_YARN"
+        },
+        {
+            "refName": "hive",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "hive-GATEWAY-BASE",
+                    "roleType": "GATEWAY"
+                },
+                {
+                    "base": true,
+                    "refName": "hive-HIVEMETASTORE-BASE",
+                    "roleType": "HIVEMETASTORE"
+                }
+            ],
+            "serviceConfigs": [
+                {
+                    "name": "hive_metastore_database_password",
+                    "variable": "hive-hive_metastore_database_password"
+                },
+                {
+                    "name": "hive_metastore_database_port",
+                    "variable": "hive-hive_metastore_database_port"
+                },
+                {
+                    "name": "hive_metastore_database_host",
+                    "variable": "hive-hive_metastore_database_host"
+                },
+                {
+                    "name": "hive_metastore_database_type",
+                    "variable": "hive-hive_metastore_database_type"
+                },
+                {
+                    "name": "hive_metastore_database_name",
+                    "variable": "hive-hive_metastore_database_name"
+                }
+            ],
+            "serviceType": "HIVE"
+        },
+        {
+            "refName": "impala",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "impalad_memory_limit",
+                            "value": "8589934592"
+                        }
+                    ],
+                    "refName": "impala-IMPALAD-BASE",
+                    "roleType": "IMPALAD"
+                },
+                {
+                    "base": true,
+                    "refName": "impala-STATESTORE-BASE",
+                    "roleType": "STATESTORE"
+                },
+                {
+                    "base": true,
+                    "refName": "impala-CATALOGSERVER-BASE",
+                    "roleType": "CATALOGSERVER"
+                }
+            ],
+            "serviceType": "IMPALA"
+        },
+        {
+            "refName": "oozie",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "oozie_database_user",
+                            "variable": "oozie-OOZIE_SERVER-BASE-oozie_database_user"
+                        },
+                        {
+                            "name": "oozie_database_host",
+                            "variable": "oozie-OOZIE_SERVER-BASE-oozie_database_host"
+                        },
+                        {
+                            "name": "oozie_database_type",
+                            "variable": "oozie-OOZIE_SERVER-BASE-oozie_database_type"
+                        },
+                        {
+                            "name": "oozie_database_password",
+                            "variable": "oozie-OOZIE_SERVER-BASE-oozie_database_password"
+                        }
+                    ],
+                    "refName": "oozie-OOZIE_SERVER-BASE",
+                    "roleType": "OOZIE_SERVER"
+                }
+            ],
+            "serviceType": "OOZIE"
+        },
+        {
+            "refName": "tez",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "tez-GATEWAY-BASE",
+                    "roleType": "GATEWAY"
+                }
+            ],
+            "serviceType": "TEZ"
+        },
+        {
+            "refName": "hue",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "hue-HUE_SERVER-BASE",
+                    "roleType": "HUE_SERVER"
+                },
+                {
+                    "base": true,
+                    "refName": "hue-HUE_LOAD_BALANCER-BASE",
+                    "roleType": "HUE_LOAD_BALANCER"
+                }
+            ],
+            "serviceConfigs": [
+                {
+                    "name": "database_type",
+                    "variable": "hue-database_type"
+                },
+                {
+                    "name": "database_port",
+                    "variable": "hue-database_port"
+                },
+                {
+                    "name": "database_password",
+                    "variable": "hue-database_password"
+                },
+                {
+                    "name": "database_host",
+                    "variable": "hue-database_host"
+                },
+                {
+                    "name": "service_config_suppression_hue_hbase_thrift_server_validator",
+                    "value": "true"
+                }
+            ],
+            "serviceType": "HUE"
+        },
+        {
+            "refName": "yarn",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "yarn_scheduler_maximum_allocation_mb",
+                            "value": "4096"
+                        }
+                    ],
+                    "refName": "yarn-RESOURCEMANAGER-BASE",
+                    "roleType": "RESOURCEMANAGER"
+                },
+                {
+                    "base": true,
+                    "configs": [
+                        {
+                            "name": "yarn_nodemanager_resource_memory_mb",
+                            "value": "32768"
+                        },
+                        {
+                            "name": "yarn_nodemanager_local_dirs",
+                            "value": "/dfs/yarn/nmlocal"
+                        },
+                        {
+                            "name": "yarn_nodemanager_log_dirs",
+                            "value": "/dfs/yarn/nmlog"
+                        }
+                    ],
+                    "refName": "yarn-NODEMANAGER-BASE",
+                    "roleType": "NODEMANAGER"
+                },
+                {
+                    "base": true,
+                    "refName": "yarn-JOBHISTORY-BASE",
+                    "roleType": "JOBHISTORY"
+                }
+            ],
+            "serviceType": "YARN"
+        },
+        {
+            "refName": "hive_on_tez",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "hive_on_tez-HIVESERVER2-BASE",
+                    "roleType": "HIVESERVER2"
+                }
+            ],
+            "serviceType": "HIVE_ON_TEZ"
+        },
+        {
+            "refName": "zookeeper",
+            "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "zookeeper-SERVER-BASE",
+                    "roleType": "SERVER"
+                }
+            ],
+            "serviceConfigs": [
+                {
+                    "name": "enableSecurity",
+                    "value": "true"
+                },
+                {
+                    "name": "quorum_auth_enable_sasl",
+                    "value": "true"
+                },
+                {
+                    "name": "service_config_suppression_server_count_validator",
+                    "value": "true"
+                }
+            ],
+            "serviceType": "ZOOKEEPER"
+        }
+    ]
+}

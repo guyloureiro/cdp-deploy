@@ -203,10 +203,6 @@
             ],
             "serviceConfigs": [
                 {
-                    "name": "dfs_data_transfer_protection",
-                    "value": "authentication"
-                },
-                {
                     "name": "dfs_replication",
                     "value": "1"
                 },
@@ -595,7 +591,7 @@
             "serviceConfigs": [
                 {
                     "name": "enableSecurity",
-                    "value": "true"
+                    "value": "false"
                 },
                 {
                     "name": "service_config_suppression_server_count_validator",

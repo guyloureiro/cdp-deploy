@@ -451,13 +451,20 @@ install_license() {
 # Setup the template for installation
 setup_deployment_template() {
 
+  if [ ${ENABLE_KRB} -eq 1 ]
+  then
+    SECURE_TEMPLATE_SUFFIX="_secure"
+  else
+    SECURE_TEMPLATE_SUFFIX=""
+  fi
+
   if [ ${CDPONLY} -eq 1 ]
   then
     # Install only Base CDP, no CDF
-    cat cluster_template_base.json > ${TMP_DT_FILE}
+    cat cluster_template_base${SECURE_TEMPLATE_SUFFIX}.json > ${TMP_DT_FILE}
   else
     # Install CDP and CDF
-    cat cluster_template_full.json > ${TMP_DT_FILE}
+    cat cluster_template_full${SECURE_TEMPLATE_SUFFIX}.json > ${TMP_DT_FILE}
   fi
 
   sed  -i "s/xxCM_VERSIONxx/${CM_VERSION}/g" ${TMP_DT_FILE}
@@ -589,14 +596,20 @@ then
 fi
 prep_scm_db                     # install the scm database
 setup_autotls                   # TBC
-kdc_setup                       # set up kdc
+if [ ${ENABLE_KRB} -eq 1 ]
+then
+  kdc_setup                       # set up kdc
+fi
 
 download_cfm_csds               # for nifi and streaming 
 start_cm                        # start CM
 
 install_license                 # install the license via a file if available and enabled in repo.env file
 
-configure_cm_krb                # configure CM for Kerberos
+if [ ${ENABLE_KRB} -eq 1 ]
+then
+  configure_cm_krb              # configure CM for Kerberos
+fi
 
 setup_deployment_template       # replace version specific patterns in the deployment template
 setup_cm_sdk                    # use the cm python api client to set some of this up
