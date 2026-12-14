@@ -217,7 +217,7 @@ EOF
   chmod 600 ~/.netrc
 
   # Ensure passwordless SSH to self for Auto-TLS (generateCmca)
-  if [ ! -f /root/.ssh/id_rsa ]; then
+  if [ ! -f ~/.ssh/id_rsa ]; then
     ssh-keygen -t rsa -b 4096 -N "" -f ~/.ssh/id_rsa
   fi
   grep -q -F "$(cat /root/.ssh/id_rsa.pub)" /root/.ssh/authorized_keys 2>/dev/null || \
@@ -496,17 +496,34 @@ setup_cm_sdk() {
 # Install CMS and CDP clusters
 install_cms_and_cdp() {
 
-  if [ ${LOCALREPO} -eq 1 ]
-  then
-    python3.12 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --parcelsuri ${LOCAL_PARCELS} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV} --dbtype ${DB} --pwd ${PW}
-  else
-    if [ -n "${REMOTE_PARCELS}" ]
-    then
-        python3.12 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --parcelsuri ${REMOTE_PARCELS} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV} --dbtype ${DB} --pwd ${PW}
-    else
-        python3.12 cm_install.py --hostname $FQDN --cdponly ${CDPONLY} --localrepo ${LOCALREPO} --cmprotocol ${CM_PROTOCOL} --cmport ${CM_PORT} --license ${LICENSE} --apiversion ${APIV} --dbtype ${DB} --pwd ${PW}
-    fi
+  local PARCEL_ARG=""
+
+  if [ "${LOCALREPO}" -eq 1 ] && [ -n "${LOCAL_PARCELS}" ]; then
+    PARCEL_ARG="--parcelsuri ${LOCAL_PARCELS}"
+  elif [ -n "${REMOTE_PARCELS}" ]; then
+    PARCEL_ARG="--parcelsuri ${REMOTE_PARCELS}"
   fi
+
+  python3.12 cm_install.py \
+    --hostname "${FQDN}" \
+    --cdponly "${CDPONLY}" \
+    --localrepo "${LOCALREPO}" \
+    ${PARCEL_ARG} \
+    --cmprotocol "${CM_PROTOCOL}" \
+    --cmport "${CM_PORT}" \
+    --password "${CM_PASS}" \
+    --license "${LICENSE}" \
+    --apiversion "${APIV}" \
+    --dbtype "${DB}" \
+    --pwd "${PW}" \
+    --secure "${SECURE}" \
+    --realm "${REALM}" \
+    --sshkey "~/.ssh/id_rsa"
+
+  # After Auto-TLS completes inside cm_install.py, CM runs on HTTPS port 7183
+  if [ "${SECURE}" -eq 1 ]; then
+    export CM_PROTOCOL="https"
+    export CM_PORT="7183"
 
 }
 
@@ -606,21 +623,26 @@ then
   cp -p /usr/share/java/mariadb-connector-java.jar /opt/cloudera/cm/lib/plugins/
 fi
 prep_scm_db                     # install the scm database
-setup_autotls                   # TBC
+#setup_autotls                   # TBC
 if [ ${SECURE} -eq 1 ]
 then
   kdc_setup                       # set up kdc
 fi
+
+# Force initial bootstrap protocol/port to HTTP:7180 before Auto-TLS switches CM to HTTPS:7183
+export CM_PROTOCOL="http"
+export CM_PORT="7180"
 
 download_cfm_csds               # for nifi and streaming 
 start_cm                        # start CM
 
 install_license                 # install the license via a file if available and enabled in repo.env file
 
-if [ ${SECURE} -eq 1 ]
-then
-  configure_cm_krb              # configure CM for Kerberos
-fi
+# Moved to the cm_install.py script
+#if [ ${SECURE} -eq 1 ]
+#then
+#  configure_cm_krb              # configure CM for Kerberos
+#fi
 
 setup_deployment_template       # replace version specific patterns in the deployment template
 setup_cm_sdk                    # use the cm python api client to set some of this up
