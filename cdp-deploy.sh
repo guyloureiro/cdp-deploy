@@ -216,10 +216,20 @@ password ${CM_PASS}
 EOF
   chmod 600 ~/.netrc
 
+  # Ensure passwordless SSH to self for Auto-TLS (generateCmca)
+  if [ ! -f /root/.ssh/id_rsa ]; then
+    ssh-keygen -t rsa -b 4096 -N "" -f ~/.ssh/id_rsa
+  fi
+  grep -q -F "$(cat /root/.ssh/id_rsa.pub)" /root/.ssh/authorized_keys 2>/dev/null || \
+    cat /root/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
+  chmod 700 /root/.ssh
+  chmod 600 /root/.ssh/authorized_keys
+  ssh-keyscan -H "$(hostname -f)" localhost 127.0.0.1 >> ~/.ssh/known_hosts 2>/dev/null  
+
   # Disable SELinux
   getenforce
-#  setenforce 0 > /dev/null 2> /dev/null
-#  sed -i 's/enforcing/disabled/' /etc/sysconfig/selinux
+  #  setenforce 0 > /dev/null 2> /dev/null
+  #  sed -i 's/enforcing/disabled/' /etc/sysconfig/selinux
   
   # Disable Transparent Hugepages
   echo never > /sys/kernel/mm/transparent_hugepage/defrag
@@ -233,7 +243,8 @@ setup_mariadb() {
   dnf makecache
   dnf install -y MariaDB-server MariaDB-client MariaDB-devel zlib-devel
   systemctl enable --now mariadb
-  # note this step is currently interactive
+  # Prompts: Enter current password (left empty) -> Switch to unix_socket? -> Change root password? -> Remove anonymous? -> Disallow remote root? -> Remove test db? -> Reload privileges?
+  printf "\nn\nn\ny\ny\ny\ny\n" | sudo mariadb-secure-installation
   mariadb-secure-installation
   wget https://downloads.mysql.com/archives/get/p/3/file/mysql-connector-j-8.0.33-1.el9.noarch.rpm
   dnf install -y mysql-connector-j-8.0.33-1.el9.noarch.rpm
@@ -451,7 +462,7 @@ install_license() {
 # Setup the template for installation
 setup_deployment_template() {
 
-  if [ ${ENABLE_KRB} -eq 1 ]
+  if [ ${SECURE} -eq 1 ]
   then
     SECURE_TEMPLATE_SUFFIX="_secure"
   else
@@ -596,7 +607,7 @@ then
 fi
 prep_scm_db                     # install the scm database
 setup_autotls                   # TBC
-if [ ${ENABLE_KRB} -eq 1 ]
+if [ ${SECURE} -eq 1 ]
 then
   kdc_setup                       # set up kdc
 fi
@@ -606,7 +617,7 @@ start_cm                        # start CM
 
 install_license                 # install the license via a file if available and enabled in repo.env file
 
-if [ ${ENABLE_KRB} -eq 1 ]
+if [ ${SECURE} -eq 1 ]
 then
   configure_cm_krb              # configure CM for Kerberos
 fi

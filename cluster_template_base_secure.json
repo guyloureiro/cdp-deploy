@@ -17,6 +17,7 @@
                 "hive-GATEWAY-BASE",
                 "hive-HIVEMETASTORE-BASE",
                 "hive_on_tez-HIVESERVER2-BASE",
+                "hue-HUE_KT_RENEWER-BASE",
                 "hue-HUE_LOAD_BALANCER-BASE",
                 "hue-HUE_SERVER-BASE",
                 "impala-CATALOGSERVER-BASE",
@@ -28,8 +29,8 @@
                 "ranger-RANGER_TAGSYNC-BASE",
                 "ranger-RANGER_USERSYNC-BASE",
                 "solr-SOLR_SERVER-BASE",
-                "spark_on_yarn-GATEWAY-BASE",
-                "spark_on_yarn-SPARK_YARN_HISTORY_SERVER-BASE",
+                "spark3_on_yarn-GATEWAY-BASE",
+                "spark3_on_yarn-SPARK3_YARN_HISTORY_SERVER-BASE",
                 "tez-GATEWAY-BASE",
                 "yarn-JOBHISTORY-BASE",
                 "yarn-NODEMANAGER-BASE",
@@ -148,6 +149,16 @@
     ],
     "services": [
         {
+            "refName": "CORE_SETTINGS-1",
+            "serviceConfigs": [
+                {
+                    "name": "hadoop_rpc_protection",
+                    "value": "true"
+                }
+            ],
+            "serviceType": "CORE_SETTINGS"
+        },
+        {
             "refName": "hdfs",
             "roleConfigGroups": [
                 {
@@ -188,6 +199,10 @@
                     "base": true,
                     "configs": [
                         {
+                            "name": "datanode_java_heapsize",
+                            "value": "512"
+                        },
+                        {
                             "name": "dfs_data_dir_list",
                             "value": "/dfs/dn"
                         },
@@ -196,8 +211,12 @@
                             "value": "0"
                         },
                         {
-                            "name": "dfs_datanode_read_shortcircuit",
-                            "value": "true"
+                            "name": "dfs_datanode_https_port",
+                            "value": "9865"
+                        },
+                        {
+                            "name": " dfs_datanode_port",
+                            "value": "9866"
                         }
                     ],
                     "refName": "hdfs-DATANODE-BASE",
@@ -220,7 +239,7 @@
                 },
                 {
                     "name": "dfs_encrypt_data_transfer_algorithm",
-                    "value": "aes"
+                    "value": "AES/CTR/NoPadding"
                 },
                 {
                     "name": "dfs_encrypt_data_transfer_cipher_keybits",
@@ -235,15 +254,11 @@
                     "value": "1"
                 },
                 {
-                    "name": "fs.permissions.umask-mode",
+                    "name": "dfs_umaskmode",
                     "value": "027"
                 },
                 {
                     "name": "enable_ranger_authorization",
-                    "value": "true"
-                },
-                {
-                    "name": "hadoop_rpc_protection",
                     "value": "true"
                 },
                 {
@@ -425,20 +440,20 @@
             "serviceType": "ATLAS"
         },
         {
-            "refName": "spark_on_yarn",
+            "refName": "spark3_on_yarn",
             "roleConfigGroups": [
                 {
                     "base": true,
-                    "refName": "spark_on_yarn-SPARK_YARN_HISTORY_SERVER-BASE",
-                    "roleType": "SPARK_YARN_HISTORY_SERVER"
+                    "refName": "spark3_on_yarn-SPARK3_YARN_HISTORY_SERVER-BASE",
+                    "roleType": "SPARK3_YARN_HISTORY_SERVER"
                 },
                 {
                     "base": true,
-                    "refName": "spark_on_yarn-GATEWAY-BASE",
+                    "refName": "spark3_on_yarn-GATEWAY-BASE",
                     "roleType": "GATEWAY"
                 }
             ],
-            "serviceType": "SPARK_ON_YARN"
+            "serviceType": "SPARK3_ON_YARN"
         },
         {
             "refName": "hive",
@@ -548,6 +563,11 @@
         {
             "refName": "hue",
             "roleConfigGroups": [
+                {
+                    "base": true,
+                    "refName": "hue-HUE_KT_RENEWER-BASE",
+                    "roleType": "KT_RENEWER"
+                },
                 {
                     "base": true,
                     "refName": "hue-HUE_SERVER-BASE",
