@@ -24,6 +24,7 @@
                 "impala-IMPALAD-BASE",
                 "impala-STATESTORE-BASE",
                 "kafka-KAFKA_BROKER-BASE",
+                "kafka-KRAFT-BASE",
                 "oozie-OOZIE_SERVER-BASE",
                 "ranger-RANGER_ADMIN-BASE",
                 "ranger-RANGER_TAGSYNC-BASE",
@@ -153,7 +154,7 @@
             "serviceConfigs": [
                 {
                     "name": "hadoop_rpc_protection",
-                    "value": "true"
+                    "value": "privacy"
                 }
             ],
             "serviceType": "CORE_SETTINGS"
@@ -200,7 +201,7 @@
                     "configs": [
                         {
                             "name": "datanode_java_heapsize",
-                            "value": "512"
+                            "value": "536870912"
                         },
                         {
                             "name": "dfs_data_dir_list",
@@ -215,7 +216,7 @@
                             "value": "9865"
                         },
                         {
-                            "name": " dfs_datanode_port",
+                            "name": "dfs_datanode_port",
                             "value": "9866"
                         }
                     ],
@@ -255,7 +256,7 @@
                 },
                 {
                     "name": "dfs_umaskmode",
-                    "value": "027"
+                    "value": "022"
                 },
                 {
                     "name": "enable_ranger_authorization",
@@ -289,6 +290,16 @@
             "roleConfigGroups": [
                 {
                     "base": true,
+                    "configs": [
+                        {
+                            "name": "solr_java_direct_memory_size",
+                            "value": "1073741824"
+                        },
+                        {
+                            "name": "solr_java_heapsize",
+                            "value": "1073741824"
+                        }
+                    ],
                     "refName": "solr-SOLR_SERVER-BASE",
                     "roleType": "SOLR_SERVER"
                 }
@@ -407,11 +418,23 @@
             "roleConfigGroups": [
                 {
                     "base": true,
+                    "configs": [
+                        {
+                            "name": "hbase_regionserver_java_heapsize",
+                            "value": "1073741824"
+                        }
+                    ],
                     "refName": "hbase-REGIONSERVER-BASE",
                     "roleType": "REGIONSERVER"
                 },
                 {
                     "base": true,
+                    "configs": [
+                        {
+                            "name": "hbase_master_java_heapsize",
+                            "value": "1073741824"
+                        }
+                    ],
                     "refName": "hbase-MASTER-BASE",
                     "roleType": "MASTER"
                 }
@@ -444,6 +467,12 @@
             "roleConfigGroups": [
                 {
                     "base": true,
+                    "configs": [
+                        {
+                            "name": "history_server_max_heapsize",
+                            "value": "536870912"
+                        }
+                    ],
                     "refName": "spark3_on_yarn-SPARK3_YARN_HISTORY_SERVER-BASE",
                     "roleType": "SPARK3_YARN_HISTORY_SERVER"
                 },

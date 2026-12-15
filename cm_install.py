@@ -162,7 +162,8 @@ def setupCMS():
                             {'name': 'headlamp_database_name', 'value': 'rman'},
                             {'name': 'headlamp_database_user', 'value': 'rman'},
                             {'name': 'headlamp_database_password', 'value': pwd},
-                            {'name': 'headlamp_database_type', 'value': dbtype}
+                            {'name': 'headlamp_database_type', 'value': dbtype},
+                            {'name': 'headlamp_heapsize', 'value': '1073741824'}
                         ])
                     )
         else:
