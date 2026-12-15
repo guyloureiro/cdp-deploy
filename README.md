@@ -46,9 +46,9 @@ By default cdp-deploy will setup and download repositories directly from the int
 export LOCALREPO=1
 ```
 
-By default cdp-deploy will setup a secure cluster - i.e. one with Kerberos (mostly) enabled (some UIs have no Kerberos).
+By default cdp-deploy will setup a secure cluster - i.e. one with AutoTLS and Kerberos (mostly) enabled (some UIs have no Kerberos).
 Solr is not yet setup for Kerberos (solr_security_authentication = simple not kerberos)
-To disable kerberos, set:
+To enable secure cluster build, set:
 ```
 export SECURE=1
 ```

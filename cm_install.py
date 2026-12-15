@@ -4,6 +4,7 @@ import sys
 import time
 import json
 import hashlib
+import subprocess
 import urllib3
 from optparse import OptionParser
 from collections import namedtuple
@@ -52,11 +53,11 @@ def wait_for_command(cmd, poll_interval=5):
     """Polls an asynchronous CM command until it completes."""
     if cmd is None:
         return None
-    cm_api = cm_client.ClouderaManagerResourceApi(api_client)
+    commands_api = cm_client.CommandsResourceApi(api_client)
     print(f"[INFO] Waiting for command '{cmd.name}' (ID: {cmd.id})...")
     while cmd.active:
         time.sleep(poll_interval)
-        cmd = cm_api.read_command(cmd.id)
+        cmd = commands_api.read_command(cmd.id)
     if not cmd.success:
         raise RuntimeError(
             f"Command '{cmd.name}' (ID: {cmd.id}) failed: {cmd.result_message}"
@@ -170,17 +171,17 @@ def setupCMS():
     start_cmd = services_instance.start_command()
     wait_for_command(start_cmd)
 
-
 def configureAutoTLS():
-    """Step 2: Enable Auto-TLS via generateCmca and reconnect API client on HTTPS:7183."""
+    """Step 2: Enable Auto-TLS via generateCmca, restart CM Server/Agent, and reconnect on HTTPS:7183."""
     global api_client, cm_protocol, port
 
     cm_api = cm_client.ClouderaManagerResourceApi(api_client)
     print("[STEP 2] Configuring Auto-TLS via generateCmca...")
 
     private_key_str = None
-    if ssh_key_path and os.path.exists(ssh_key_path):
-        with open(ssh_key_path, 'r') as kf:
+    expanded_key_path = os.path.expanduser(ssh_key_path) if ssh_key_path else None
+    if expanded_key_path and os.path.exists(expanded_key_path):
+        with open(expanded_key_path, 'r') as kf:
             private_key_str = kf.read()
 
     cmca_args = cm_client.ApiGenerateCmcaArguments(
@@ -194,10 +195,12 @@ def configureAutoTLS():
     )
 
     cmd = cm_api.generate_cmca(body=cmca_args)
-    try:
-        wait_for_command(cmd)
-    except Exception as e:
-        print(f"[INFO] CM Server restarting onto TLS port 7183 ({e})...")
+    wait_for_command(cmd)
+
+    # generateCmca configures TLS keystores/truststores but does NOT restart the CM daemon
+    print("[INFO] Restarting cloudera-scm-server and cloudera-scm-agent to activate HTTPS:7183...")
+    subprocess.run(["systemctl", "restart", "cloudera-scm-server"], check=True)
+    subprocess.run(["systemctl", "restart", "cloudera-scm-agent"], check=True)
 
     # Reconnect over HTTPS port 7183
     ca_cert_path = '/var/lib/cloudera-scm-server/certmanager/trust-store/cm-auto-in_cluster_ca_cert.pem'
@@ -244,7 +247,7 @@ def configureKerberos():
 
     # Generate credentials and restart CMS so CMS services pick up both Auto-TLS and Kerberos
     print("[INFO] Generating credentials and restarting Cloudera Management Service...")
-    gen_cmd = cm_api.generate_credentials()
+    gen_cmd = cm_api.generate_credentials_command()
     wait_for_command(gen_cmd)
 
     cms_restart = mgmt_api.restart_command()

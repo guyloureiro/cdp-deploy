@@ -245,7 +245,10 @@ setup_mariadb() {
   systemctl enable --now mariadb
   # Prompts: Enter current password (left empty) -> Switch to unix_socket? -> Change root password? -> Remove anonymous? -> Disallow remote root? -> Remove test db? -> Reload privileges?
   printf "\nn\nn\ny\ny\ny\ny\n" | sudo mariadb-secure-installation
-  mariadb-secure-installation
+  #mariadb-secure-installation
+  echo "check mariadb setup"
+  read ans
+
   wget https://downloads.mysql.com/archives/get/p/3/file/mysql-connector-j-8.0.33-1.el9.noarch.rpm
   dnf install -y mysql-connector-j-8.0.33-1.el9.noarch.rpm
   
@@ -435,7 +438,9 @@ download_cfm_csds() {
 
 # Start the CM services
 start_cm() {
-
+  # Point agent to the FQDN (required so Auto-TLS hostname verification matches the server cert)
+  sed -i "s/^server_host=.*/server_host=${FQDN}/" /etc/cloudera-scm-agent/config.ini
+  
   # Start the Cloudera Node Agent
   systemctl enable cloudera-scm-agent
   systemctl start cloudera-scm-agent
@@ -518,13 +523,13 @@ install_cms_and_cdp() {
     --pwd "${PW}" \
     --secure "${SECURE}" \
     --realm "${REALM}" \
-    --sshkey "~/.ssh/id_rsa"
+    --sshkey "/root/.ssh/id_rsa" || err_msg "cm_install.py failed"
 
   # After Auto-TLS completes inside cm_install.py, CM runs on HTTPS port 7183
   if [ "${SECURE}" -eq 1 ]; then
     export CM_PROTOCOL="https"
     export CM_PORT="7183"
-
+  fi
 }
 
 # Post install/setup bits and pieces
